@@ -1,1 +1,383 @@
+package wordcounter;
 
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.GridLayout;
+import java.awt.RenderingHints;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JCheckBox;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
+import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
+import javax.swing.border.EmptyBorder;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+
+// 1. ABSTRACTION: Interface defining the text analysis contract
+interface TextAnalyzer {
+    TextStatistics analyze(String sentence);
+}
+
+// 2. ENCAPSULATION: Model class storing the counted results
+class TextStatistics {
+
+    private final int words;
+    private final int characters;
+    private final int spaces;
+    private final int vowels;
+    private final int consonants;
+
+    public TextStatistics(int words, int characters, int spaces, int vowels, int consonants) {
+        this.words = words;
+        this.characters = characters;
+        this.spaces = spaces;
+        this.vowels = vowels;
+        this.consonants = consonants;
+    }
+
+    public int getWords() {
+        return words;
+    }
+
+    public int getCharacters() {
+        return characters;
+    }
+
+    public int getSpaces() {
+        return spaces;
+    }
+
+    public int getVowels() {
+        return vowels;
+    }
+
+    public int getConsonants() {
+        return consonants;
+    }
+}
+
+// 3. POLYMORPHISM & SERVICE LAYER: Implements the TextAnalyzer interface
+class WordCounterService implements TextAnalyzer {
+
+    @Override
+    public TextStatistics analyze(String sentence) {
+        if (sentence == null) {
+            return new TextStatistics(0, 0, 0, 0, 0);
+        }
+
+        String text = sentence.trim();
+
+        int words = 0;
+        int spaces = 0;
+        int vowels = 0;
+        int consonants = 0;
+
+        if (!text.isEmpty()) {
+            words = text.split("\\s+").length;
+        }
+
+        for (int i = 0; i < sentence.length(); i++) {
+            char ch = sentence.charAt(i);
+
+            if (ch == ' ') {
+                spaces++;
+            }
+
+            if (Character.isLetter(ch)) {
+                char lower = Character.toLowerCase(ch);
+
+                if (lower == 'a' || lower == 'e' ||
+                    lower == 'i' || lower == 'o' ||
+                    lower == 'u') {
+                    vowels++;
+                } else {
+                    consonants++;
+                }
+            }
+        }
+
+        return new TextStatistics(words, sentence.length(), spaces, vowels, consonants);
+    }
+}
+
+// 4. INHERITANCE & GUI: Extends JFrame to build the Swing user interface
+class WordCounterGUI extends JFrame {
+
+    private final TextAnalyzer analyzer;
+
+    private JTextArea inputArea;
+    private JLabel wordsValueLabel;
+    private JLabel charsValueLabel;
+    private JLabel spacesValueLabel;
+    private JLabel vowelsValueLabel;
+    private JLabel consonantsValueLabel;
+
+    private JCheckBox liveCountCheckBox;
+    private JButton analyzeButton;
+    private JButton sampleButton;
+    private JButton clearButton;
+    private JButton exitButton;
+
+    public WordCounterGUI(TextAnalyzer analyzer) {
+        this.analyzer = analyzer;
+        initUI();
+        registerEvents();
+    }
+
+    private void initUI() {
+        setTitle("Word Counter - OOP Java Swing Project");
+        setSize(800, 540);
+        setMinimumSize(new Dimension(720, 480));
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setLocationRelativeTo(null);
+
+        Color bgColor = new Color(244, 246, 249);
+        Color headerColor = new Color(30, 58, 138);
+        Color borderColor = new Color(203, 213, 225);
+
+        JPanel rootPanel = new JPanel(new BorderLayout(15, 15));
+        rootPanel.setBackground(bgColor);
+        rootPanel.setBorder(new EmptyBorder(0, 0, 15, 0));
+        setContentPane(rootPanel);
+
+        // --- Header Panel ---
+        JPanel headerPanel = new JPanel(new BorderLayout());
+        headerPanel.setBackground(headerColor);
+        headerPanel.setBorder(new EmptyBorder(16, 22, 16, 22));
+
+        JLabel titleLabel = new JLabel("Word & Character Counter");
+        titleLabel.setFont(new Font("SansSerif", Font.BOLD, 22));
+        titleLabel.setForeground(Color.WHITE);
+
+        JLabel subtitleLabel = new JLabel("Enter a sentence or paragraph below to view word, character, space, vowel, and consonant counts");
+        subtitleLabel.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        subtitleLabel.setForeground(new Color(219, 234, 254));
+
+        JPanel headerTextPanel = new JPanel(new GridLayout(2, 1, 0, 4));
+        headerTextPanel.setOpaque(false);
+        headerTextPanel.add(titleLabel);
+        headerTextPanel.add(subtitleLabel);
+
+        headerPanel.add(headerTextPanel, BorderLayout.WEST);
+        rootPanel.add(headerPanel, BorderLayout.NORTH);
+
+        // --- Center Content Panel ---
+        JPanel contentPanel = new JPanel(new BorderLayout(15, 0));
+        contentPanel.setOpaque(false);
+        contentPanel.setBorder(new EmptyBorder(0, 20, 0, 20));
+
+        // Left Side: Text Input
+        JPanel inputPanel = new JPanel(new BorderLayout(0, 8));
+        inputPanel.setOpaque(false);
+
+        JLabel inputLabel = new JLabel("Input Sentence / Paragraph:");
+        inputLabel.setFont(new Font("SansSerif", Font.BOLD, 14));
+        inputLabel.setForeground(new Color(30, 41, 59));
+
+        inputArea = new JTextArea();
+        inputArea.setFont(new Font("SansSerif", Font.PLAIN, 15));
+        inputArea.setLineWrap(true);
+        inputArea.setWrapStyleWord(true);
+        inputArea.setBorder(new EmptyBorder(10, 12, 10, 12));
+
+        JScrollPane scrollPane = new JScrollPane(inputArea);
+        scrollPane.setBorder(BorderFactory.createLineBorder(borderColor, 1));
+
+        inputPanel.add(inputLabel, BorderLayout.NORTH);
+        inputPanel.add(scrollPane, BorderLayout.CENTER);
+
+        // Right Side: Output Stat Cards
+        JPanel statsContainer = new JPanel(new BorderLayout(0, 8));
+        statsContainer.setOpaque(false);
+        statsContainer.setPreferredSize(new Dimension(245, 0));
+
+        JLabel statsHeader = new JLabel("Analysis Results:");
+        statsHeader.setFont(new Font("SansSerif", Font.BOLD, 14));
+        statsHeader.setForeground(new Color(30, 41, 59));
+
+        JPanel cardsGrid = new JPanel(new GridLayout(5, 1, 0, 10));
+        cardsGrid.setOpaque(false);
+
+        wordsValueLabel = createValueLabel(new Color(37, 99, 235));
+        charsValueLabel = createValueLabel(new Color(14, 116, 144));
+        spacesValueLabel = createValueLabel(new Color(100, 116, 139));
+        vowelsValueLabel = createValueLabel(new Color(22, 163, 74));
+        consonantsValueLabel = createValueLabel(new Color(147, 51, 234));
+
+        cardsGrid.add(createStatCard("TOTAL WORDS", wordsValueLabel, new Color(37, 99, 235)));
+        cardsGrid.add(createStatCard("TOTAL CHARACTERS", charsValueLabel, new Color(14, 116, 144)));
+        cardsGrid.add(createStatCard("TOTAL SPACES", spacesValueLabel, new Color(100, 116, 139)));
+        cardsGrid.add(createStatCard("TOTAL VOWELS", vowelsValueLabel, new Color(22, 163, 74)));
+        cardsGrid.add(createStatCard("TOTAL CONSONANTS", consonantsValueLabel, new Color(147, 51, 234)));
+
+        statsContainer.add(statsHeader, BorderLayout.NORTH);
+        statsContainer.add(cardsGrid, BorderLayout.CENTER);
+
+        contentPanel.add(inputPanel, BorderLayout.CENTER);
+        contentPanel.add(statsContainer, BorderLayout.EAST);
+        rootPanel.add(contentPanel, BorderLayout.CENTER);
+
+        // --- Bottom Action Bar ---
+        JPanel bottomPanel = new JPanel(new BorderLayout());
+        bottomPanel.setOpaque(false);
+        bottomPanel.setBorder(new EmptyBorder(0, 20, 0, 20));
+
+        liveCountCheckBox = new JCheckBox("Live Count (Auto-update while typing)", true);
+        liveCountCheckBox.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        liveCountCheckBox.setForeground(new Color(51, 65, 85));
+        liveCountCheckBox.setOpaque(false);
+        liveCountCheckBox.setFocusPainted(false);
+
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        buttonPanel.setOpaque(false);
+
+        analyzeButton = createStyledButton("Analyze", new Color(37, 99, 235), Color.WHITE);
+        sampleButton = createStyledButton("Sample Text", new Color(13, 148, 136), Color.WHITE);
+        clearButton = createStyledButton("Clear", new Color(100, 116, 139), Color.WHITE);
+        exitButton = createStyledButton("Exit", new Color(220, 38, 38), Color.WHITE);
+
+        buttonPanel.add(analyzeButton);
+        buttonPanel.add(sampleButton);
+        buttonPanel.add(clearButton);
+        buttonPanel.add(exitButton);
+
+        bottomPanel.add(liveCountCheckBox, BorderLayout.WEST);
+        bottomPanel.add(buttonPanel, BorderLayout.EAST);
+        rootPanel.add(bottomPanel, BorderLayout.SOUTH);
+    }
+
+    private JLabel createValueLabel(Color color) {
+        JLabel label = new JLabel("0");
+        label.setFont(new Font("SansSerif", Font.BOLD, 20));
+        label.setForeground(color);
+        return label;
+    }
+
+    private JPanel createStatCard(String title, JLabel valueLabel, Color accentColor) {
+        JPanel card = new JPanel(new BorderLayout(10, 0));
+        card.setBackground(Color.WHITE);
+        card.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(1, 5, 1, 1, accentColor),
+                new EmptyBorder(8, 12, 8, 12)
+        ));
+
+        JLabel titleLabel = new JLabel(title);
+        titleLabel.setFont(new Font("SansSerif", Font.BOLD, 11));
+        titleLabel.setForeground(new Color(100, 116, 139));
+
+        card.add(titleLabel, BorderLayout.WEST);
+        card.add(valueLabel, BorderLayout.EAST);
+        return card;
+    }
+
+    private JButton createStyledButton(String text, Color bgColor, Color fgColor) {
+        JButton button = new JButton(text) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                if (getModel().isPressed()) {
+                    g2.setColor(bgColor.darker());
+                } else if (getModel().isRollover()) {
+                    g2.setColor(bgColor.brighter());
+                } else {
+                    g2.setColor(bgColor);
+                }
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 8, 8);
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        button.setForeground(fgColor);
+        button.setFont(new Font("SansSerif", Font.BOLD, 13));
+        button.setFocusPainted(false);
+        button.setBorderPainted(false);
+        button.setContentAreaFilled(false);
+        button.setOpaque(false);
+        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        button.setBorder(new EmptyBorder(9, 15, 9, 15));
+        return button;
+    }
+
+    private void registerEvents() {
+        analyzeButton.addActionListener(e -> performAnalysis());
+
+        sampleButton.addActionListener(e -> {
+            inputArea.setText("Java is an Object Oriented Programming language. It makes applications clean, modular, and easy to maintain!");
+            performAnalysis();
+        });
+
+        clearButton.addActionListener(e -> clearAll());
+
+        exitButton.addActionListener(e -> System.exit(0));
+
+        inputArea.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                if (liveCountCheckBox.isSelected()) {
+                    performAnalysis();
+                }
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                if (liveCountCheckBox.isSelected()) {
+                    performAnalysis();
+                }
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                if (liveCountCheckBox.isSelected()) {
+                    performAnalysis();
+                }
+            }
+        });
+    }
+
+    private void performAnalysis() {
+        String sentence = inputArea.getText();
+        TextStatistics stats = analyzer.analyze(sentence);
+
+        wordsValueLabel.setText(String.valueOf(stats.getWords()));
+        charsValueLabel.setText(String.valueOf(stats.getCharacters()));
+        spacesValueLabel.setText(String.valueOf(stats.getSpaces()));
+        vowelsValueLabel.setText(String.valueOf(stats.getVowels()));
+        consonantsValueLabel.setText(String.valueOf(stats.getConsonants()));
+    }
+
+    private void clearAll() {
+        inputArea.setText("");
+        performAnalysis();
+        inputArea.requestFocusInWindow();
+    }
+}
+
+// 5. MAIN ENTRY POINT
+public class WordCounter {
+
+    public static void main(String[] args) {
+        try {
+            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+        } catch (Exception ignored) {
+            // Fallback to default Look and Feel
+        }
+
+        SwingUtilities.invokeLater(() -> {
+            TextAnalyzer analyzer = new WordCounterService();
+            WordCounterGUI gui = new WordCounterGUI(analyzer);
+            gui.setVisible(true);
+        });
+    }
+}
